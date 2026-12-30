@@ -1,6 +1,7 @@
 // Os imprevistos do dia: o que tem de continuar certo quando algo sai do normal.
 //  - toques:  toque duplo, toque rápido numa pergunta, bip com uma janela aberta, resultado com a página rolada;
 //  - camera:  Desfazer com a gaiola ainda na frente da câmera;
+//  - calor:   aparelho quente e lento, câmera que cai e leitor de QR do aparelho que para de responder;
 //  - semrede: saída e chegada da mesma gaiola sem rede, "Outra vaga" sem rede, bipar de novo depois do "Não" e de uma recusa;
 //  - recarga: a página recarregada com a pergunta aberta e no meio da conferência;
 //  - dia:     novo dia com o relógio do aparelho errado, com bips na fila, com janelas abertas e com o painel ainda gravando;
@@ -63,6 +64,33 @@ const PARTES = {
     chk('a página rolada volta para mostrar o bip', rolou > 40 && await co.evaluate(() => { const b = document.querySelector('#card').getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight / 2; }), [rolou, await co.evaluate(() => scrollY)]);
   },
 
+  // ===================== calor: o aparelho esquenta e fica lento, e a câmera ou o leitor dele param =====================
+  async calor({abrir, COLETOR}) {
+    // o leitor do aparelho, de mentira: demora __ms, nunca responde ('mudo') ou responde que caiu ('quebrado')
+    const cel = jeito => abrir('celular ' + jeito, 'celular', COLETOR, {permissions: ['camera'], antes: {x: jeito, f: j => {
+      localStorage.setItem('vol-modo', '"camera"'); window.__ms = 40;
+      window.BarcodeDetector = class { static async getSupportedFormats() { return ['qr_code']; }
+        detect() { return j === 'mudo' ? new Promise(() => {}) : j === 'quebrado' ? Promise.reject(new Error('caiu')) : new Promise(ok => setTimeout(() => ok([{rawValue: '{"container_id":"10203040","assignment":"I2_AM1"}'}]), __ms)); } };
+    }}});
+    const ligada = (pg, ms) => esperar(pg, () => !!stream && video.readyState >= 2 && stream.getVideoTracks()[0].readyState === 'live', null, ms || 12000);
+    const [c, mudo, quebrado] = await Promise.all(['lento', 'mudo', 'quebrado'].map(cel)); await ligada(c);
+    for (const pg of [mudo, quebrado]) await pg.evaluate(() => { window.__b = 0; aoBipar = () => { __b++; }; });
+    // conta só a regra da etiqueta repetida, sem abrir as telas do bip
+    await c.evaluate(() => { window.__c = 0; window.__l = 0; aoBipar = (raw, src) => { __l++; if (!repetido(src, raw)) __c++; }; const d = decodificar; window.__t = 0; decodificar = async (...a) => { const t = performance.now(); try { return await d(...a); } finally { __t += performance.now() - t; } }; });
+    const medir = async (ms, seg) => { await c.evaluate(m => { __ms = m; }, ms); await pausa(1800); await c.evaluate(() => { cool.clear(); __c = __l = __t = 0; }); await pausa(seg * 1000); return c.evaluate(s => ({contou: __c, leu: __l, ocupado: Math.round(__t / s / 10)}), seg); };
+    let r = await medir(40, 3); chk('aparelho rápido: a câmera lê na mesma velocidade de sempre', r.leu >= 15 && r.contou === 1, r);
+    r = await medir(700, 7); chk('aparelho lento: a etiqueta parada na frente conta uma vez só', r.contou === 1 && r.leu >= 3, r);
+    chk('aparelho lento: a câmera descansa entre as leituras', r.ocupado < 70, r);
+    await c.evaluate(() => { __ms = 40; aoBipar = () => {}; USO = Date.now() - 31000; });
+    chk('30 s sem uso: o enfeite do visor para', await esperar(c, () => document.body.classList.contains('calmo') && getComputedStyle(document.querySelector('.laser')).display === 'none', null, 3000));
+    const q = await c.evaluate(() => video.currentTime); await pausa(700);
+    chk('30 s sem uso: a imagem da câmera continua andando', await c.evaluate(x => video.currentTime !== x, q));
+    await c.click('#foot'); chk('o primeiro toque traz o enfeite de volta', await c.evaluate(() => !document.body.classList.contains('calmo')));
+    await c.evaluate(() => stream.getVideoTracks()[0].stop());
+    chk('a câmera caiu: avisa e liga de novo sozinha', await esperar(c, () => document.querySelector('#toast').textContent === 'A câmera parou. Ligando de novo…', null, 3000) && await ligada(c), await c.evaluate(() => ({MODO, viva: !!stream})));
+    chk('o leitor do aparelho nunca responde: o outro assume e o QR é lido', await esperar(mudo, () => __b > 0 && !det, null, 16000));
+    chk('o leitor do aparelho caiu: o outro assume e o QR é lido', await esperar(quebrado, () => __b > 0 && !det, null, 8000));
+  },
   // ===================== câmera =====================
   async camera({outro, aCaminho, daGaiola, abrir, COLETOR}) {
     for (const n of [10, 11]) aCaminho(n, 'VF1', RUA6B);
@@ -196,10 +224,10 @@ const PARTES = {
     chk('a rede voltou: as duas entram sozinhas, sem recarregar a página', await esperar(pn, () => $('#base').naturalWidth > 0 && /blob:/.test(cg.style.getPropertyValue('--atlas')), null, 15000), await chegou()); aceitar.delete(pn);
   },
 };
-const LENTIDAO = {camera: 300, dia: 200, painel: 60, recarga: 300, semrede: 300, toques: 300, planta: 60};         // tempo de cada resposta do Google simulado, em ms
+const LENTIDAO = {camera: 300, calor: 300, dia: 200, painel: 60, recarga: 300, semrede: 300, toques: 300, planta: 60};         // tempo de cada resposta do Google simulado, em ms
 
 async function rodar(nome, video) {
-  const m = await montar(vigiar, {atraso: LENTIDAO[nome], args: nome === 'camera' ? cameraFalsa(video) : []});
+  const m = await montar(vigiar, {atraso: LENTIDAO[nome], args: /camera|calor/.test(nome) ? cameraFalsa(video) : []});
   try { await PARTES[nome](m); }
   catch (e) { falhas++; console.log(`FALHA (${nome}: o teste parou)`, e.stack.split('\n').slice(0, 6).join(' | ')); }
   await m.fechar();

@@ -61,7 +61,7 @@ function repetido(src, raw) {
   const n = Date.now(), k = `${M.mode}|${M.view === 'ok' ? 1 : M.step}|${raw}`, ate = cool.get(k) || 0;
   if (src !== 'camera') { const r = (raw === lido.raw && n - lido.t < 700) || (raw === placa.raw && n - placa.t < 4000); lido = {raw, t: n}; return r; }
   const orig = ehOriginal(raw), solta = orig && M.mode !== 'chegada';
-  cool.set(k, Math.max(ate, n + (ate > n ? (solta ? 500 : 1500) : solta ? 1000 : 2500)));
+  cool.set(k, Math.max(ate, n + Math.max(ate > n ? (solta ? 500 : 1500) : solta ? 1000 : 2500, 3 * RITMO)));      // no aparelho lento, as leituras são mais espaçadas
   if (ate > n && orig && !solta && M.view === 'scan' && n - avisei > 4000) { avisei = n; toast('Mesma etiqueta. Se é outra gaiola, afaste a câmera e aponte de novo.'); }
   return ate > n || raw === placa.raw;
 }
@@ -160,6 +160,7 @@ const PERGUNTAS = {ask: 1, lugar: 1, opcoes: 1, corredor: 1, vaga: 1, vagaconf: 
 function ocupada(src, msg) { if (src !== 'camera') { beep('bad'); toast(msg); } }
 function aoBipar(raw, src) {
   if (parado) return;                                     // desconectado: nada é bipado
+  acordar();
   raw = String(raw || '').replace(/[\r\n\t]+/g, '').trim(); if (!raw) return;
   if (!$('#tarde').hidden) return ocupada(src, 'Responda o aviso da tela primeiro.');
   if (!$('#rota').hidden) return;                         // digitando a rota: o bip vai para o campo da rota

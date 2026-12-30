@@ -2,6 +2,16 @@
 
 O registro oficial do Projeto Volumoso, a partir da versão final. Cada mudança entra no alto, com a data, o motivo e o que muda no uso.
 
+## 30/12/2026 · Coletor: menos calor e sem travar
+
+| Mudança | Por quê | O que muda no uso |
+|---|---|---|
+| A câmera descansa entre uma leitura e outra | O celular e o tablet esquentavam em uns 15 minutos. Quanto mais lento o aparelho ficava, mais a página se ocupava só de ler, até travar | No aparelho rápido, nada. No aparelho quente, a leitura fica mais espaçada, e a tela continua respondendo ao toque |
+| A câmera que cai volta sozinha | Com o aparelho quente, o sistema pode desligar a câmera. A imagem ficava parada para sempre | Aparece "A câmera parou. Ligando de novo…" e ela volta |
+| Se o leitor de QR do aparelho parar de responder, outro assume | A câmera ficava ligada, mas não lia mais nada | A leitura volta em segundos |
+| A mesma etiqueta parada na frente conta uma vez só, mesmo no aparelho lento | Com a leitura muito lenta, ela podia contar de novo sozinha | Nenhuma contagem a mais |
+| Depois de 30 segundos sem uso, a linha amarela do visor some | Ela fazia a tela ser redesenhada o tempo todo, à toa | Volta no primeiro toque ou bip |
+
 ## 30/12/2026 · Versão final
 
 A primeira versão oficial, com:

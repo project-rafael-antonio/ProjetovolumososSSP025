@@ -28,7 +28,14 @@ setInterval(() => { const precisa = MODO === 'leitor' && !document.hasFocus() &&
 
 // ---------- entrada 2: câmera ao vivo (quando o navegador deixa) ----------
 const video = $('#video'), cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
-let stream = null, det = null, raf = 0, lastTry = 0, decoding = false, camFail = false;
+// Depois de cada leitura, a câmera descansa o dobro do tempo que ela levou: o aparelho que esquentou lê mais devagar, em vez de só ler até travar.
+let stream = null, det = null, lerT = 0, decoding = false, camFail = false;
+let falhou = 0, parada = 0, quadro = -1, quedas = 0, desde = 0;      // leituras seguidas sem resposta · há quanto tempo a imagem não anda, e o último quadro · vezes que a câmera caiu · quando ela ligou
+let RITMO = 120;                                         // o tempo entre uma leitura e a próxima: a mesma etiqueta parada na frente conta com ele
+let USO = Date.now();                                    // o último bip ou toque
+const acordar = () => { USO = Date.now(); document.body.classList.remove('calmo'); }, calmo = () => Date.now() - USO > 30000;
+addEventListener('pointerdown', acordar, {capture: true, passive: true});
+setInterval(() => { if (calmo()) document.body.classList.add('calmo'); }, 1000);      // 30 s sem uso: lê com calma e o enfeite do visor para, até o primeiro toque ou bip
 function carregarJsQR() { return window.jsQR ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../lib/jsQR.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function detectorPronto() {
   if (det || window.jsQR) return;
@@ -50,24 +57,44 @@ async function camStart() {
   if (stream || camFail || abrindo) return;
   abrindo = true; let st;
   try { st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
-  catch (e) { abrindo = false; camFail = true; stream = null; toast(e && e.name === 'NotAllowedError' ? 'A câmera ao vivo não foi liberada aqui. Use Foto: abre a câmera e lê o QR.' : 'Câmera ao vivo indisponível. Use Foto.'); MODO = 'foto'; ls.set('vol-modo', MODO); return render(); }
+  catch (e) { abrindo = false; if (quedas) return camCaiu(); camFail = true; stream = null; toast(e && e.name === 'NotAllowedError' ? 'A câmera ao vivo não foi liberada aqui. Use Foto: abre a câmera e lê o QR.' : 'Câmera ao vivo indisponível. Use Foto.'); MODO = 'foto'; ls.set('vol-modo', MODO); return render(); }
   abrindo = false;
   if (MODO !== 'camera' || document.hidden) { st.getTracks().forEach(t => t.stop()); return; }
-  stream = st;
-  video.srcObject = stream; try { await video.play(); } catch (_) {}
+  stream = st; quadro = -1; parada = 0; desde = Date.now();
+  video.srcObject = stream; try { await comPrazo(video.play()); } catch (_) {}
   try { await detectorPronto(); } catch (_) {}
+  if (!stream) return;                                   // saiu da câmera enquanto ela abria
   const tr = stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
   $('#torch').hidden = !caps.torch;
   $('#view').classList.toggle('cam', true);
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  loop();
 }
-function camStop() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; $('#view').classList.remove('cam'); $('#torch').hidden = true; }
+function camStop() { clearTimeout(lerT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; $('#view').classList.remove('cam'); $('#torch').hidden = true; }
 const lendo = () => (M.view === 'scan' || M.view === 'ok' || perguntaSombra()) && $('#rota').hidden && $('#tarde').hidden && !document.hidden;      // no resultado também: a próxima gaiola não espera
-async function loop(t) {
-  raf = requestAnimationFrame(loop);
-  if (!stream || decoding || !lendo() || video.readyState < 2 || t - lastTry < 120) return;
-  lastTry = t; decoding = true;
-  try { const raw = await decodificar(video, video.videoWidth, video.videoHeight); if (raw) aoBipar(raw, 'camera'); } catch (_) {} finally { decoding = false; }
+/** A leitura que não responde em 3 s conta como falha: sem isso, a câmera esperava por ela para sempre. */
+const comPrazo = p => new Promise((ok, nao) => { const t = setTimeout(nao, 3000); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); nao(e); }); });
+/** A câmera parou de mandar imagem (aparelho quente, outro aplicativo usando): liga de novo sozinha. Se cair 5 vezes seguidas e nem assim abrir, fica o modo Foto. */
+function camCaiu() {
+  camStop();
+  if (++quedas > 5) quedas = 0; else toast('A câmera parou. Ligando de novo…');
+  lerT = setTimeout(camSync, 1500);
+}
+async function loop() {
+  clearTimeout(lerT); if (!stream) return;
+  const le = lendo(); let raw = null, dur = 0;
+  parada = le && video.currentTime === quadro ? parada + RITMO : 0; quadro = video.currentTime;
+  if (parada > 5000 || stream.getVideoTracks()[0].readyState === 'ended') return camCaiu();
+  if (Date.now() - desde > 20000) quedas = 0;
+  if (le && !decoding && video.readyState >= 2) {
+    const t = performance.now(); decoding = true;
+    try { raw = await comPrazo(decodificar(video, video.videoWidth, video.videoHeight)); falhou = 0; }
+    catch (_) { if (det && ++falhou > 2) carregarJsQR().then(() => { det = null; }, () => {}); }      // o leitor do aparelho parou de responder: quem lê agora é o jsQR
+    decoding = false; dur = performance.now() - t;
+  }
+  const espera = Math.max((calmo() ? 400 : 120) - dur, Math.min(2 * dur, 600));
+  RITMO = dur + espera; clearTimeout(lerT);
+  if (stream) lerT = setTimeout(loop, espera);
+  if (raw) aoBipar(raw, 'camera');
 }
 function camSync() { if (MODO === 'camera' && PODE_CAM && M.view === 'scan' && !document.hidden) camStart(); else if (MODO !== 'camera' || document.hidden) camStop(); }
 $('#torch').onclick = async () => { const tr = stream && stream.getVideoTracks()[0]; if (!tr) return; const on = $('#torch').getAttribute('aria-pressed') !== 'true'; try { await tr.applyConstraints({advanced: [{torch: on}]}); $('#torch').setAttribute('aria-pressed', on); } catch (_) {} };
