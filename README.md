@@ -6,6 +6,14 @@
 >
 > Quer contribuir? Só com o conhecimento e a aprovação dele, **antes** do envio. *Pull request* sem aprovação será desconsiderado: veja [como contribuir](CONTRIBUTING.md).
 
+## Sobre este repositório
+
+Repositório público de apresentação do **Projeto Volumoso**, já na **versão final**. Ela substitui a versão beta.
+
+O desenvolvimento fica num repositório privado, porque guarda dados pessoais e internos e as etapas de teste. Por isso o histórico daqui começa nesta versão: os commits, *pull requests* e publicações da fase beta não aparecem.
+
+## O que é
+
 Stage zones das gaiolas do volumoso, com saída para a vaga e chegada.
 
 Três telas, sem nada instalado, sem custo e sem login:
