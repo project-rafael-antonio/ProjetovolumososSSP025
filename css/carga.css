@@ -1,0 +1,38 @@
+/* A tela de carregamento, a mesma no painel (#boot) e no galpão aberto sozinho (#carga): o desenho técnico do galpão, que vira o galpão de verdade por onde o feixe amarelo passa.
+   O feixe, a barra e o número andam com o trabalho de verdade, e quem os move é o navegador, só com transform: ver js/carga.js. Nada aqui pode depender da página, que está ocupada.
+   --alto: a altura que se vê, com a barra do navegador à mostra. --vao: o espaço entre as partes. O fundo é o mesmo das duas figuras, na cor em que elas se abrem: sem isso, a beirada delas aparecia. z-index: acima de tudo, até dos avisos (60), que esperam ela sair. */
+.cg{--alto:100vh;--vao:clamp(12px,2.2vh,22px);--larg:min(100vw - 2*clamp(16px,3.4vw,64px),(var(--alto) - 178px)*1.8846);position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:stretch;grid-template-columns:var(--larg);gap:var(--vao);background:#111747;color:#fff;overflow:hidden;contain:strict}
+@supports(height:100dvh){.cg{--alto:100dvh}}
+/* um escuro macio em volta, por cima das figuras e do fundo */
+.cg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 78% 74% at 50% 44%,transparent 62%,rgba(8,10,38,.72));pointer-events:none}
+.cg-q{position:relative;aspect-ratio:1600/849;transform-origin:60.6% 12.6%;will-change:transform}      /* a origem é a bancada do Flow, de onde sai o voo. will-change: ela já é uma folha à parte, e no mergulho nada precisa ser pintado de novo */
+.cg-q img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s}
+.cg-q img.veio{opacity:1}
+.cg-m,.cg-v,.cg-f{position:absolute;inset:0;will-change:transform}
+.cg-m{overflow:hidden;transform:translateX(-98.8%)}.cg-v{transform:translateX(98.8%)}
+/* o feixe: a linha, que desce até o pé da barra e fecha a ponta dela, e a luz que vai na frente */
+.cg-f{bottom:calc(-6px - var(--vao));transform:translateX(1.2%)}
+.cg-f::before{content:"";position:absolute;left:-1.5px;top:-3%;bottom:0;width:3px;border-radius:2px;background:linear-gradient(rgba(255,230,0,0),#FFE600 12%,#FFF6A8 55%,#FFE600)}
+.cg-f::after{content:"";position:absolute;left:0;top:0;bottom:0;width:8%;background:linear-gradient(90deg,rgba(255,236,110,.24),rgba(255,236,110,.07) 30%,rgba(255,236,110,.02) 62%,transparent);-webkit-mask:linear-gradient(transparent,#000 14%,#000 92%,transparent);mask:linear-gradient(transparent,#000 14%,#000 92%,transparent)}
+.cg-b{position:relative;height:6px;border-radius:3px;background:rgba(156,176,255,.2);overflow:hidden}
+.cg-b i{position:absolute;inset:0;background:#FFE600;transform:translateX(-98.8%);will-change:transform}
+.cg-p{position:relative;display:flex;align-items:center;justify-content:space-between;height:64px;margin-top:-4px}
+.cg-p .plate{display:inline-flex;font:800 30px/1 "Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:10px 18px 15px;border-radius:7px;color:#fff;background:#2D3277;box-shadow:inset 0 -5px 0 #FFE600,0 12px 28px rgba(0,0,0,.35)}
+/* o número: três colunas de algarismos que trocam na hora certa, também com a página presa */
+.cg-b,.cg-p,.cg-t{z-index:1}      /* por cima do escuro em volta */
+.cg-n{display:flex;align-items:flex-end;font:800 62px/64px "Barlow Condensed",Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cg-n>span{height:64px;overflow:hidden}.cg-n b{display:grid;will-change:transform}.cg-n b i{height:64px;min-width:.47em;font-style:normal;text-align:right}
+.cg-n small{font:700 30px/46px "Barlow Condensed",Barlow,system-ui,sans-serif;margin-left:4px;opacity:.75}
+/* o que ela diz: para quem ouve a tela e, quando algo dá errado (erro) ou a placa de vídeo soltou o galpão e ele está voltando (volta), à vista de quem estiver ali */
+.cg-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cg:is(.erro,.volta) .cg-t{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;text-align:center;font:700 21px/1.35 "Barlow Condensed",Barlow,system-ui,sans-serif}.cg.erro .cg-t{color:#FFE600}
+.cg:is(.erro,.volta) :is(.cg-f,.cg-n,.cg-b),.cg.erro .cg-m{display:none}.cg.volta :is(.cg-m,.cg-v){transform:none!important}      /* no erro, só o desenho; na volta, o galpão inteiro */
+/* cheia: o feixe se apaga e sobra o galpão inteiro. Depois ela se dissolve, primeiro o que é escrito e logo a figura. Quando vem o voo (m4d-abre), a figura mergulha no Flow, trazendo a bancada para o
+   meio da tela, que é onde o voo começa. A câmera sai do lugar um quinto de segundo depois, com ela já quase sumida */
+.cg-f{transition:opacity .22s}.cg.cheia .cg-f{opacity:0}
+.cg.off,.cg.fora{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s cubic-bezier(.45,.25,.45,1),visibility .4s}
+.cg:is(.off,.fora) :is(.cg-b,.cg-p){opacity:0;transition:opacity .12s linear}
+.m4d-abre .cg.off .cg-q{transform:translate(-8%,38%) scale(3);transition:transform .42s cubic-bezier(.4,.15,.4,1)}
+@media(max-height:460px){.cg{--vao:8px;--larg:min(100vw - 40px,(var(--alto) - 112px)*1.8846)}.cg-p{height:44px}.cg-p .plate{font-size:20px;padding:7px 12px 10px}.cg-n,.cg-n b i{line-height:44px}.cg-n{font-size:42px}.cg-n>span,.cg-n b i{height:44px}.cg-n small{font-size:22px;line-height:32px}}
+/* quem desliga as animações do aparelho: a barra anda do mesmo jeito, que é ela que diz quanto falta, e no fim a tela só se dissolve: não há voo, nem mergulho */
+@media(prefers-reduced-motion:reduce){.cg.off,.cg.fora{transition:opacity .35s linear,visibility .35s!important}}

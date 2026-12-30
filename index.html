@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumoso · stage zones</title>
+<meta name="description" content="Painel ao vivo das stage zones do volumoso: o galpão em 3D com cada gaiola, saída e chegada na vaga.">
+<meta name="robots" content="noindex, nofollow">
+<script src="js/aparelho.js?v=3b2cefa1"></script>
+<link rel="preload" href="fontes/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fontes.css?v=2ea1d714">
+<link rel="stylesheet" href="css/painel.css?v=dc551ee0">
+<link rel="stylesheet" href="css/carga.css?v=bbe84bd8">
+</head>
+<body>
+<div class="cg" id="boot">
+  <div class="cg-q"><img src="carga/desenho.avif?v=e503f43e" alt="" decoding="async"><div class="cg-m" data-carga="mostra"><div class="cg-v" data-carga="volta"><img src="carga/galpao.avif?v=85890a75" alt="" decoding="async"></div></div><i class="cg-f" data-carga="ponta"></i></div>
+  <div class="cg-b" role="progressbar" aria-label="Carregamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bootp" data-carga="barra"></i></div>
+  <div class="cg-p"><span class="plate">Volumoso</span><span class="cg-n" aria-hidden="true"><span><b data-carga="c"></b></span><span><b data-carga="d"></b></span><span><b data-carga="u"></b></span><small>%</small></span></div>
+  <p class="cg-t" id="boott" role="status">Carregando o galpão…</p></div>
+<script src="js/carga.js?v=df4db4bf"></script>
+<div class="map" id="map" aria-label="Mapa do volumoso">
+  <div class="stage" id="stage">
+    <img id="base" alt="Planta 3D do volumoso: lado B, esteira e lado A com as ruas 1 a 7 e o XPT, além de Flow, área PS, área Big, tintas e pneus, reatribuição e corredor de expedição">
+    <div id="cg"></div>
+    <svg class="svgl" id="lines" aria-hidden="true"></svg>
+    <svg class="svgl" id="fog" aria-hidden="true"><defs><mask id="fm" maskUnits="userSpaceOnUse"><rect id="fmr" fill="#fff"/><g id="holes"></g></mask></defs><rect id="fogr" mask="url(#fm)"/></svg>
+    <div id="uso" aria-hidden="true"></div>
+    <svg class="svgl" id="path" aria-hidden="true"></svg>
+    <svg class="svgl" id="fly" aria-hidden="true"></svg>
+    <div id="ov"></div>
+    <div id="rot" aria-hidden="true"><div class="luz"></div><div class="gs"></div></div>
+    <div id="fx"></div>
+  </div>
+</div>
+<nav class="tec" id="tec" aria-label="Abrir no mapa" hidden><button type="button" data-abre="B">Abrir o Lado B</button><button type="button" data-abre="A">Abrir o Lado A</button><button type="button" data-abre="xB">Abrir o XPT B</button><button type="button" data-abre="xA">Abrir o XPT A</button></nav>
+<header class="bar">
+  <button type="button" class="ib" id="bBack" aria-label="Voltar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H6M12 5l-7 7 7 7"/></svg></button>
+  <button type="button" class="plate home" id="bHome" aria-label="Início">Volumoso</button>
+  <nav class="crumbs" id="crumbs" aria-label="Onde você está"></nav>
+  <button type="button" class="live off" id="bLive"><i></i><span id="liveT">Conectando…</span><b id="liveN"></b></button>
+  <button type="button" class="btn2" id="bTudo"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg><span>Ver tudo</span></button>
+  <button type="button" class="btn2" id="bExp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2.5 7h11v9h-11zM13.5 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>Expedição</span><b class="bdg" id="expN" hidden>0</b></button>
+  <button type="button" class="btn2" id="bVag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M8.5 5v14M15.5 5v14"/><path d="M4.6 15.5h1.8M11.1 15.5h1.8M17.6 15.5h1.8" stroke-linecap="round" stroke-width="2.6"/></svg><span>Vagas</span></button>
+  <button type="button" class="haz" id="bScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M3 12h18"/></svg><span>Conectar coletor</span></button>
+</header>
+<div class="zoom"><button type="button" id="zIn" aria-label="Aproximar">+</button><button type="button" id="zOut" aria-label="Afastar">−</button><button type="button" id="zFit" aria-label="Enquadrar">⤢</button>
+  <button type="button" id="zVer" aria-label="Vistas do galpão" title="Vistas do galpão" aria-haspopup="true" aria-expanded="false" aria-controls="vst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="12.5" height="10" rx="2.2"/><path d="m15 11 6.5-3.6v9.2L15 13"/></svg></button>
+  <div class="vst" id="vst" hidden><button type="button" data-vista="geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3.5 7.6v8.8L12 21l8.5-4.6V7.6z"/><path d="M3.5 7.6 12 12.2l8.5-4.6M12 12.2V21"/></svg>Visão geral</button><button type="button" data-vista="planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M12 9.5v11"/></svg>Planta de cima</button><button type="button" data-vista="passeio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.4 6 3.6-6 3.6z" fill="currentColor"/></svg>Passeio</button><button type="button" data-vista="sorting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11"/><path d="M7.5 20v-7h9v7M7.5 16.5h9"/></svg><span>Sorting<small>em construção</small></span></button></div></div>
+<button type="button" id="vizinho" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.5 4.5 12l6.5 6.5"/></svg>Volumoso</button>
+<div id="sair4d" hidden><b>Passeio</b><button type="button">Sair</button></div>
+<section id="falta" aria-label="Gaiolas que faltam expedir" hidden><p id="faltaT" role="status"></p>
+  <div role="group" aria-label="Aproximar um lado"><button type="button" data-lado="B" aria-pressed="false">Lado B <b>0</b></button><button type="button" data-lado="A" aria-pressed="false">Lado A <b>0</b></button></div>
+  <button type="button" class="xb" aria-label="Fechar o mapa do que falta expedir">×</button></section>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+<div class="search" id="search">
+  <div class="sug" id="sug" hidden></div>
+  <label class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Buscar rota — ex.: VS13" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar rota"><button type="button" class="vrot" id="bRotas" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 12S6 5.6 12 5.6 21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12z"/><circle cx="12" cy="12" r="2.9"/><path class="risco" d="M4 4l16 16"/></svg><span class="v">Ver rotas<i> no mapa</i></span><span class="e">Esconder rotas</span></button></label>
+</div>
+<div class="sheet" id="tudo" hidden role="dialog" aria-modal="true" aria-label="Ver tudo"><div class="sbody" id="tudoB"></div></div>
+<div class="dlg" id="cons" hidden role="dialog" aria-modal="true" aria-labelledby="consT"><div class="dbox"><div class="dtape"></div><div class="din">
+  <svg class="cone" viewBox="0 0 64 64" aria-hidden="true"><path d="M27 6h10l12 42H15z" fill="#F36F21"/><path d="M24 17h16l2.6 9H21.4zM19.5 33h25l2.4 8H17.1z" fill="#fff"/><rect x="8" y="48" width="48" height="8" rx="3" fill="#17191E"/></svg>
+  <h2 id="consT">Área Big</h2><span class="tagc">Em construção</span><p id="consP">Esta área entra numa próxima etapa do projeto.</p>
+  <button type="button" class="cta n" data-close>Voltar ao mapa</button></div></div></div>
+<div class="dlg" id="stg" hidden role="dialog" aria-modal="true" aria-label="Stagear gaiola"><div class="dbox"><div class="s2" id="stgB"></div></div></div>
+<div class="dlg" id="alerta" hidden role="alertdialog" aria-modal="true" aria-labelledby="alT" aria-describedby="alM"><div class="dbox alerta"><div class="atape"></div><div class="ain" id="alB"></div></div></div>
+<div class="dlg" id="con" hidden role="dialog" aria-modal="true" aria-labelledby="conT"><div class="dbox wide"><div class="cx" id="conB"></div></div></div>
+<div class="sheet" id="exped" hidden role="dialog" aria-modal="true" aria-label="Expedição"><div class="sbody" id="expB"></div></div>
+<div class="sheet" id="vagas" hidden role="dialog" aria-modal="true" aria-label="Vagas"><div class="sbody" id="vagB"></div></div>
+<div class="dlg" id="cheg" hidden role="dialog" aria-modal="true" aria-label="Chegada na vaga"><div class="dbox vaga"><div class="ch" id="chegB"></div></div></div>
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tact" hidden>Desfazer</button></div>
+
+<script src="js/config.js?v=a26d24c6"></script>
+<script src="js/api.js?v=b36e3607"></script>
+<script src="js/dados.js?v=a6bacb35"></script>
+<script src="js/etiqueta.js?v=2e01f33a"></script>
+<script src="js/previsao.js?v=f2153ccc"></script>
+<script src="lib/qrcode.js?v=4c79be16"></script>
+<script src="planta/geo.js?v=6072d64d"></script>
+<script src="js/painel/base.js?v=ae2478c8"></script>
+<script src="js/painel/estado.js?v=16dbb981"></script>
+<script src="js/painel/camera.js?v=42ab64f5"></script>
+<script src="js/painel/gaiolas.js?v=4b5d86fc"></script>
+<script src="js/painel/navegacao.js?v=8c5d44be"></script>
+<script src="js/painel/mapa.js?v=22fcbe89"></script>
+<script src="js/painel/rotulos.js?v=3e2e0300"></script>
+<script src="js/painel/lateral.js?v=9617f91d"></script>
+<script src="js/painel/acoes.js?v=6e33a918"></script>
+<script src="js/painel/vertudo.js?v=aef46163"></script>
+<script src="js/painel/expedicao.js?v=d932e4c9"></script>
+<script src="js/painel/ondas.js?v=24369178"></script>
+<script src="js/painel/vagas.js?v=504f111b"></script>
+<script src="js/painel/cenavagas.js?v=ce002dc9"></script>
+<script src="js/painel/corredor.js?v=c24ea529"></script>
+<script src="js/painel/foradeuso.js?v=196212ea"></script>
+<script src="js/painel/planilha.js?v=2098ab7c"></script>
+<script src="js/painel/conectar.js?v=3ccedf89"></script>
+<script src="js/painel/aovivo.js?v=a3d08c90"></script>
+<script src="js/painel/busca.js?v=35ae367e"></script>
+<script src="js/painel/vistas.js?v=023d6f57"></script>
+<script src="js/painel/mapa4d.js?v=f5f80b43"></script>
+<script src="js/painel/inicio.js?v=a15d4e37"></script>
+</body>
+</html>
