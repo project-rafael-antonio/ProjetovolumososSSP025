@@ -280,7 +280,7 @@ git config user.name 'Rafael Antônio'
 git config user.email '370635166+project-rafael-antonio@users.noreply.github.com'
 ```
 
-2. Commit só com título e texto: sem coautoria, sem link e sem rodapé.
+2. Commit só com título e texto: sem coautoria, sem link e sem rodapé. Toda mudança que alguém percebe no uso entra também em `MUDANCAS.md`, com a data, o motivo e o que muda.
 3. Commits pequenos, em português, começando com `A ·` ou `B ·`. Parte incompleta começa com `A · INCOMPLETO ·`. Enviar tudo antes de encerrar.
 4. **Módulo pronto:** trazer o `main` para o seu ramo, conferir se os contratos da seção 5 continuam iguais, rodar `node testes/versao.js` e `npm test`, e só então gravar no `main`. Se o `main` recusar porque o outro gravou antes, repetir este passo inteiro.
 5. **O `main` é o site no ar.** Conferir o endereço publicado logo depois. Se algo quebrou, desfazer a entrega na hora, com `git revert`.

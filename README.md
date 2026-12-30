@@ -8,9 +8,11 @@
 
 ## Sobre este repositório
 
-Repositório público de apresentação do **Projeto Volumoso**, já na **versão final**. Ela substitui a versão beta.
+Repositório **oficial** do **Projeto Volumoso**, público e já na **versão final**. Ela substitui a versão beta.
 
-O desenvolvimento fica num repositório privado, porque guarda dados pessoais e internos e as etapas de teste. São mais de 170 commits, que não aparecem aqui. Por isso o histórico daqui começa nesta versão, também nos *pull requests* e nas publicações.
+A partir de agora, tudo o que for implementado é documentado aqui: o que mudou, quando e por quê. O registro está em [MUDANCAS.md](MUDANCAS.md) e serve para apresentar o projeto e justificar cada alteração.
+
+O desenvolvimento da fase beta fica num repositório privado, porque guarda dados pessoais e internos e as etapas de teste. São mais de 170 commits, que não aparecem aqui. Por isso o histórico daqui começa nesta versão, também nos *pull requests* e nas publicações.
 
 ## O que é
 
@@ -28,6 +30,7 @@ O coletor lê o QR original da gaiola, a etiqueta que a operação já usa. O QR
 
 - Site: `https://project-rafael-antonio.github.io/ProjetovolumososSSP025/`
 - Ativar e usar: [COMO-ATIVAR.md](COMO-ATIVAR.md)
+- O que mudou, e por quê: [MUDANCAS.md](MUDANCAS.md)
 - Mudar alguma coisa: [ONDE-MEXER.md](ONDE-MEXER.md)
 - Galpão 4D, o mapa em três dimensões. É o mapa do painel; em `galpao/`, sozinho, é uma maquete com dados de exemplo: [galpao/LEIA-ME.md](galpao/LEIA-ME.md). A planta de antes ficou de reserva: entra sozinha se o 4D não abrir, ou com `?mapa=2d` no fim do endereço
 - Quem faz o quê no Galpão 4D: [equipe/PROTOCOLO.md](equipe/PROTOCOLO.md)
