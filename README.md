@@ -10,7 +10,7 @@
 
 Repositório público de apresentação do **Projeto Volumoso**, já na **versão final**. Ela substitui a versão beta.
 
-O desenvolvimento fica num repositório privado, porque guarda dados pessoais e internos e as etapas de teste. Por isso o histórico daqui começa nesta versão: os commits, *pull requests* e publicações da fase beta não aparecem.
+O desenvolvimento fica num repositório privado, porque guarda dados pessoais e internos e as etapas de teste. São mais de 170 commits, que não aparecem aqui. Por isso o histórico daqui começa nesta versão, também nos *pull requests* e nas publicações.
 
 ## O que é
 
