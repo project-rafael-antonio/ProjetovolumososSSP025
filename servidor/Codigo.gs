@@ -863,7 +863,9 @@ function concluir(S, js) {
 
 function persistir(S, r) {
   var ev = r._ev, js = JSON.stringify(S), g = aba('Gaiolas', CAB_G, FMT_G), e = aba('Eventos', CAB_E, FMT_E), cabem = g.getMaxRows(), gravarSistema = prepararSistema(js);
-  e.appendRow([ev.seq, new Date(ev.t), TIPO_TXT[ev.tipo] || ev.tipo, txt((ev.rotas || []).join(' ')), ev.onde || '', txt(ev.msg), txt(ev.nome), txt(ev.dev), ev.origem || '', ev.g || '']);
+  var fim = e.getLastRow(), sobra = fim > 1 && e.getRange(fim, 1).getValue() === ev.seq;      // sobra: a linha de um bip que falhou no meio e não valeu; este fica no lugar dela
+  var linha = [ev.seq, new Date(ev.t), TIPO_TXT[ev.tipo] || ev.tipo, txt((ev.rotas || []).join(' ')), ev.onde || '', txt(ev.msg), txt(ev.nome), txt(ev.dev), ev.origem || '', ev.g || ''];
+  if (sobra) e.getRange(fim, 1, 1, linha.length).setValues([linha]); else e.appendRow(linha);
   (r._mud || []).forEach(function (c) {
     var row = c.id + 1;
     if (cabem < row) { g.insertRowsAfter(cabem, row - cabem + 50); cabem = row + 50; }

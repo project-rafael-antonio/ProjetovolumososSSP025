@@ -73,7 +73,10 @@ chk('grava tudo antes de soltar a trava', google.cont.flush >= 400, google.cont.
 // Cada falha: [nome, o pedido ao Google que falha, 1 se o que já tinha sido mandado para a planilha se perde junto]
 const FALHAS = [
   ['ao escrever o evento', p => p[1] === 'acrescentar' && p[2] === 'Eventos', 0],
+  ['ao escrever a gaiola', p => p[1] === 'gravar' && p[2] === 'Gaiolas', 0],
+  ['ao escrever o estado', p => p[1] === 'gravar' && p[2] === 'Sistema', 0],
   ['ao terminar, e nada ficou na planilha', p => p[1] === 'flush', 1],
+  ['ao terminar, com tudo já na planilha', p => p[1] === 'flush', 0],
 ];
 /** O próximo pedido que combina com "qual" falha, uma vez só. */
 function falhar(google, qual, perde) {
