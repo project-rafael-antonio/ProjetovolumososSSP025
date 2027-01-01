@@ -2,6 +2,7 @@
 //  - toques:  toque duplo, toque rápido numa pergunta, bip com uma janela aberta, resultado com a página rolada;
 //  - camera:  Desfazer com a gaiola ainda na frente da câmera;
 //  - semrede: saída e chegada da mesma gaiola sem rede, "Outra vaga" sem rede, bipar de novo depois do "Não" e de uma recusa;
+//  - erro:    a planilha responde com erro, e a tela diz o que é;
 //  - recarga: a página recarregada com a pergunta aberta e no meio da conferência;
 //  - dia:     novo dia com o relógio do aparelho errado, com bips na fila, com janelas abertas e com o painel ainda gravando;
 //  - painel:  a lista e o menu ficam no mesmo ponto quando chega um bip, e o clique vale mesmo com um bip no meio dele;
@@ -105,6 +106,17 @@ const PARTES = {
     chk('depois de uma recusa, a gaiola que ficou livre entra', await esperar(co, () => document.activeElement.id === 'rotaV'), await tela(co));
   },
 
+  // ===================== a planilha dá erro =====================
+  async erro({s, abrir, COLETOR}) {
+    const g = s.estado.google, ja = g.executarJa; let ruim = () => false;
+    g.executarJa = (p, q) => { if (ruim(p)) throw new Error('Falha do serviço: Planilhas'); return ja(p, q); };
+    const co = await abrir('coletor', 'coletor', COLETOR); await conectado(co);
+    await conectado(co); ruim = p => p[0] === 'cache' && p[1] === 'getAll';
+    chk('a planilha com erro e nada na fila: o selo diz o que é', await esperar(co, () => document.querySelector('#netT').textContent === 'erro na planilha'), await tela(co));
+    await co.click('#net'); chk('e o toque nele também', !/internet/i.test((await tela(co)).toast) && /Falha do serviço/.test((await tela(co)).toast), await tela(co));
+    ruim = () => false; chk('voltou: conectado', await conectado(co), await tela(co));
+  },
+
   // ===================== a página recarregada =====================
   async recarga({s, noStage, outro, vezes, daGaiola, gaiolas, abrir, COLETOR}) {
     const co = await abrir('coletor', 'coletor', COLETOR), alerta = () => esperar(co, () => !document.querySelector('#tarde').hidden && document.querySelector('#tarde .at').textContent === 'Essa rota já está em outra rua');
@@ -196,7 +208,7 @@ const PARTES = {
     chk('a rede voltou: as duas entram sozinhas, sem recarregar a página', await esperar(pn, () => $('#base').naturalWidth > 0 && /blob:/.test(cg.style.getPropertyValue('--atlas')), null, 15000), await chegou()); aceitar.delete(pn);
   },
 };
-const LENTIDAO = {camera: 300, dia: 200, painel: 60, recarga: 300, semrede: 300, toques: 300, planta: 60};         // tempo de cada resposta do Google simulado, em ms
+const LENTIDAO = {camera: 300, dia: 200, erro: 200, painel: 60, recarga: 300, semrede: 300, toques: 300, planta: 60};         // tempo de cada resposta do Google simulado, em ms
 
 async function rodar(nome, video) {
   const m = await montar(vigiar, {atraso: LENTIDAO[nome], args: nome === 'camera' ? cameraFalsa(video) : []});

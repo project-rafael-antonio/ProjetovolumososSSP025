@@ -180,7 +180,7 @@ $('#rotaOk').onclick = confirmarRota;
 $('#rotaV').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmarRota(); } });
 /** Onde a rota (ou a letra dela) já está hoje, para levar a gaiola para a rua certa. */
 function lugarDaRota(G) {
-  if (!EST) return online === false ? 'Sem conexão: a planilha confere depois' : 'Conferindo…';
+  if (!EST) return online === false ? (erroDaPlanilha() ? 'A planilha deu erro: ela confere depois' : 'Sem conexão: a planilha confere depois') : 'Conferindo…';
   const cs = gaiolasAgora(), f = G.rs.map(x => resumoDaRota(cs, x).faltam[0]).filter(Boolean)[0], l = letraDe(G.rs[0]);
   const c = !f && l && cs.find(i => i.st === 'arm' && i.r.some(x => letraDe(x) === l));
   return f ? `Já tem gaiola na ${f.onde}` : c ? `${l} está na Rua ${c.rua} · Lado ${c.side}` : 'Rota nova';
@@ -198,7 +198,7 @@ function aoExpedicao(raw, src) {
 /** De onde a gaiola sai e, quando a rota já tem vaga hoje, para onde ela vai. */
 function deOnde(G) {
   const c = emUso(gaiolasAgora(), G.codigo), v = c ? vagasDe(c.r) : '';
-  return c ? `de ${ondeEsta(c)}${v ? ` → ${v}` : ''}` : online === false ? 'Sem conexão: a planilha confere depois' : 'Conferindo…';
+  return c ? `de ${ondeEsta(c)}${v ? ` → ${v}` : ''}` : online === false ? (erroDaPlanilha() ? 'A planilha deu erro: ela confere depois' : 'Sem conexão: a planilha confere depois') : 'Conferindo…';
 }
 /** "vaga 45", "vagas 45 e 46"; vazio quando a rota ainda não chegou em nenhuma hoje. */
 function vagasDe(rs, cs) {

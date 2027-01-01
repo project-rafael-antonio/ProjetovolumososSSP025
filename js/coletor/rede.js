@@ -1,10 +1,12 @@
 // Coletor · rede: conversa com a planilha só por js/api.js; o selo da conexão, a lista do dia, o novo dia e a presença.
 'use strict';
 let online = null, parado = false, ultimaFalha = null;   // parado: desconectado (aqui ou pelo painel)
+/** A internet está boa; quem falhou foi a planilha (ou o script dela). */
+const erroDaPlanilha = () => !!ultimaFalha && (ultimaFalha.tipo === 'servidor' || ultimaFalha.tipo === 'fora');
 function setNet(s) {
   online = s; const n = $('#net'), q = guardados(), m = FILA.length;
   n.className = 'net ' + (q ? 'fila' : s ? 'ok' : s === null ? '' : 'off');
-  $('#netT').textContent = q ? `${q} na fila` : s === null ? 'conectando…' : !s ? 'sem conexão' : m > 1 ? `salvando ${m}` : 'conectado';
+  $('#netT').textContent = q ? `${q} na fila` : s === null ? 'conectando…' : !s ? (erroDaPlanilha() ? 'erro na planilha' : 'sem conexão') : m > 1 ? `salvando ${m}` : 'conectado';
 }
 /** Problema que não se resolve sozinho (chave, endereço do script, script fora do ar): fica à vista até a próxima resposta boa. */
 function mostrarAviso(e) {

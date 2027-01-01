@@ -113,6 +113,7 @@ function motivoDaFila() {
   const e = ultimaFalha, t = e && e.tipo;
   return t === 'limite' ? 'Já tem 10 aparelhos conectados: guardado no coletor, entra sozinho quando um aparelho sair.'
     : t === 'desligado' ? 'Desconectado pelo painel: guardado no coletor, envia quando conectar de novo.'
+    : t === 'servidor' || t === 'fora' ? 'A planilha deu erro: guardado no coletor, tenta de novo sozinho.'
     : t === 'chave' || t === 'config' ? e.message : 'Sem conexão: guardado no coletor, envia quando a rede voltar.';
 }
 
