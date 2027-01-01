@@ -104,6 +104,27 @@ for (const [nome, qual, perde] of FALHAS) for (const meio of [false, true]) {
 api('stage', Object.assign({raw: 'VC5', zona: RUA3B, uid: 'n1'}, D)); falhar(google, p => p[1] === 'flush', 1);
 chk('novo dia que não foi gravado não aparece como feito', api('novoDia', {origem: 'painel'}).status === 'erro' && api('estado').cages.length === 1, api('estado').cages);
 chk('e de novo, começa o dia', api('novoDia', {origem: 'painel'}).status === 'ok' && api('estado').cages.length === 0 && contas(google).gaiolas === '', contas(google));
+// O novo dia falha em cada ponto, com e sem um bip antes da nova tentativa: cada linha vai uma vez para o arquivo, com a situação mais nova
+const FALHAS_DIA = [
+  ['ao copiar os eventos', p => p[1] === 'gravar' && p[2] === 'Arquivo eventos' && p[3] > 1, 0],
+  ['ao limpar os eventos', p => p[1] === 'limpar' && p[2] === 'Eventos', 0],
+  ['ao copiar as gaiolas', p => p[1] === 'gravar' && p[2] === 'Arquivo gaiolas' && p[3] > 1, 0],
+  ['ao limpar as gaiolas', p => p[1] === 'limpar' && p[2] === 'Gaiolas', 0],
+  ['ao escrever o estado', p => p[1] === 'gravar' && p[2] === 'Sistema', 0],
+  ['ao terminar, e nada ficou na planilha', p => p[1] === 'flush', 1],
+  ['ao terminar, com tudo já na planilha', p => p[1] === 'flush', 0],
+];
+for (const [nome, qual, perde] of FALHAS_DIA) for (const meio of [false, true]) {
+  ({google, ctx, api} = novo()); const quando = `o novo dia falha ${nome}${meio ? ', e alguém bipa antes da nova tentativa' : ''}`, P = {origem: 'painel'};
+  const relogio = ctx.agora; let passou = 0; ctx.agora = () => relogio() + passou;
+  api('stage', Object.assign({raw: 'VC9', zona: RUA3B, uid: 'd0'}, D)); api('novoDia', P); passou = 864e5;      // ontem: os números das gaiolas recomeçam, e o que já estava no arquivo não muda
+  api('stage', Object.assign({raw: 'VC5', zona: RUA3B, uid: 'd1'}, D)); api('stage', Object.assign({raw: 'VE6', zona: RUA4B, uid: 'd2'}, D));
+  falhar(google, qual, perde); const erro = api('novoDia', P); passou += 6e4;
+  if (meio) { api('saida', Object.assign({raw: 'VC5', uid: 'd3'}, D)); api('stage', Object.assign({raw: 'VK7', zona: RUA7B, uid: 'd4'}, D)); }
+  const de = api('novoDia', P), eventos = google.valores('Arquivo eventos').slice(1).map(l => l[3]).join(), gaiolas = google.valores('Arquivo gaiolas').slice(1).map(l => l[1] + (l[10] ? ' saiu' : '')).join();
+  chk(`${quando}: cada linha uma vez no arquivo`, erro.status === 'erro' && de.status === 'ok' && eventos === (meio ? 'VC9,VC5,VE6,VC5,VK7' : 'VC9,VC5,VE6') && gaiolas === (meio ? 'VC9,VC5 saiu,VE6,VK7' : 'VC9,VC5,VE6'), [erro.status, eventos, gaiolas]);
+  chk(`${quando}: e o dia começa limpo`, api('estado').cages.length === 0 && contas(google).gaiolas === '' && contas(google).eventos === '', contas(google));
+}
 
 // ---------- planilha de antes do QR da gaiola: ganha as colunas novas no fim, sem tirar nada do lugar ----------
 ({google, ctx, api} = novo());

@@ -21,7 +21,7 @@
  *   Arquivo eventos  idem, para os bips
  *   Sistema          uso interno (fica oculta); não edite
  */
-var VERSAO = '3.15';
+var VERSAO = '3.16';
 
 // Endereço do site no GitHub Pages. Serve só para escrever o link do painel na aba "Painel".
 var SITE = 'https://project-rafael-antonio.github.io/ProjetovolumososSSP025/';
@@ -1086,14 +1086,27 @@ function aparelhoPeloPainel(acao, d) {
 // ============================================================================================================
 // Novo dia: guarda o dia nas abas de arquivo e limpa o mapa
 // ============================================================================================================
+var CONFERE_ARQ = 5000;   // limite: a nova tentativa só procura nas últimas 5000 linhas do arquivo. Aumente se um dia passar disso
+
+/** Copia o dia para o arquivo e limpa a aba. Se uma tentativa de antes já tinha copiado e falhou depois, a linha é atualizada no lugar, e não repetida. */
 function arquivar(nome, nomeArq, cab) {
   var sh = planilha().getSheetByName(nome);
   if (!sh || sh.getLastRow() < 2) return;
   garantirColunas(sh, cab, nome === 'Gaiolas' ? FMT_G : FMT_E);
-  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues().filter(function (l) { return l[0] !== ''; })
-    .map(function (l) { return l.map(function (v) { return typeof v === 'string' ? txt(v) : v; }); });   // texto como "=..." não vira fórmula no arquivo
+  var ler = function (a, de, n) {
+    return a.getRange(de, 1, n, cab.length).getValues().map(function (l) { return l.map(function (v) { return typeof v === 'string' ? txt(v) : v; }); });   // texto como "=..." não vira fórmula no arquivo
+  };
+  var vals = ler(sh, 2, sh.getLastRow() - 1).filter(function (l) { return l[0] !== ''; });
   if (vals.length) {
-    var arq = aba(nomeArq, cab, nome === 'Gaiolas' ? FMT_G : FMT_E), ini = arq.getLastRow() + 1;
+    var arq = aba(nomeArq, cab, nome === 'Gaiolas' ? FMT_G : FMT_E), fim = arq.getLastRow(), ini = Math.max(2, fim - CONFERE_ARQ + 1);
+    var hora = nome === 'Gaiolas' ? 8 : 1, chave = function (l) { return l[0] + ' ' + Number(l[hora]); };   // número e hora: o número da gaiola recomeça a cada dia
+    var ja = fim >= ini ? ler(arq, ini, fim - ini + 1) : [], onde = {}, prim = ja.length;
+    ja.forEach(function (l, i) { onde[chave(l)] = i; });
+    vals.forEach(function (l) {
+      var i = onde[chave(l)];
+      if (i === undefined) ja.push(l); else { ja[i] = l; prim = Math.min(prim, i); }
+    });
+    vals = ja.slice(prim); ini += prim;             // do primeiro que já estava lá em diante; num dia normal, só as linhas novas
     if (arq.getMaxRows() < ini + vals.length - 1) arq.insertRowsAfter(arq.getMaxRows(), ini + vals.length - 1 - arq.getMaxRows());
     arq.getRange(ini, 1, vals.length, cab.length).setValues(vals);
   }
