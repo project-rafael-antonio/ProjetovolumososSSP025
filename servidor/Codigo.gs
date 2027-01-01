@@ -21,7 +21,7 @@
  *   Arquivo eventos  idem, para os bips
  *   Sistema          uso interno (fica oculta); não edite
  */
-var VERSAO = '3.14';
+var VERSAO = '3.15';
 
 // Endereço do site no GitHub Pages. Serve só para escrever o link do painel na aba "Painel".
 var SITE = 'https://project-rafael-antonio.github.io/ProjetovolumososSSP025/';
@@ -855,6 +855,12 @@ function linhaGaiola(c) {
           d(c.t), txt(c.ns), d(c.ts), txt(c.nsa), d(c.tc), txt(c.nc), c.regra || '', c.g || '', c.vg || '', d(c.tf), c.on || '', txt(c.ob)];
 }
 
+/** Manda a planilha gravar e só depois põe o estado no cache. Se a gravação falha, o cache continua com o de antes: o reenvio do bip grava tudo de novo. */
+function concluir(S, js) {
+  SpreadsheetApp.flush();
+  try { cacheSalvar(S, js); } catch (e) { CacheService.getScriptCache().remove('v'); }   // cache velho nunca fica valendo: o próximo lê a planilha
+}
+
 function persistir(S, r) {
   var ev = r._ev, js = JSON.stringify(S), g = aba('Gaiolas', CAB_G, FMT_G), e = aba('Eventos', CAB_E, FMT_E), cabem = g.getMaxRows(), gravarSistema = prepararSistema(js);
   e.appendRow([ev.seq, new Date(ev.t), TIPO_TXT[ev.tipo] || ev.tipo, txt((ev.rotas || []).join(' ')), ev.onde || '', txt(ev.msg), txt(ev.nome), txt(ev.dev), ev.origem || '', ev.g || '']);
@@ -864,7 +870,7 @@ function persistir(S, r) {
     g.getRange(row, 1, 1, CAB_G.length).setValues([linhaGaiola(c)]);
   });
   gravarSistema();
-  try { cacheSalvar(S, js); } catch (e) { CacheService.getScriptCache().remove('v'); }   // cache velho nunca fica valendo: o próximo lê a planilha
+  concluir(S, js);
 }
 
 /** Mesmo bip chegando de novo (fila do coletor, rede que caiu no meio): devolve o que já foi feito, sem gravar outra vez. */
@@ -894,8 +900,7 @@ function escrever(fn, d) {
       if (S.ev.length > 300) S.ev = S.ev.slice(-300);
       if (d && d.uid) { S.u = (S.u || []).concat([d.uid]); if (S.u.length > UIDS) S.u = S.u.slice(-UIDS); }
       (r._mud || []).forEach(function (c) { if (c.seq > S.seq) c.seq = S.seq; });
-      persistir(S, r);
-      SpreadsheetApp.flush();                       // grava tudo antes de soltar a trava
+      persistir(S, r);                              // grava tudo antes de soltar a trava
       r.evento = S.seq;
       contarBip(d, r, S.dia);                       // o painel vê o último bip de cada aparelho
     }
@@ -1107,8 +1112,7 @@ function novoDia(d) {
     N.ev = [{seq: N.seq, t: agora(), tipo: 'novo-dia', msg: 'Novo dia: mapa limpo', nome: nomeDe(d), dev: String((d && d.dev) || ''), origem: 'painel', ids: []}];
     var js = JSON.stringify(N);
     salvarSistema(N, js);
-    cacheSalvar(N, js);
-    SpreadsheetApp.flush();
+    concluir(N, js);
     zerarAparelhos();
     return {status: 'ok', msg: 'Novo dia iniciado', estado: publico(N, true)};
   } finally {

@@ -69,6 +69,39 @@ const cols = ['Gaiolas', 'Eventos', 'Sistema', 'Painel', 'Arquivo gaiolas', 'Arq
 chk('abas com as colunas certas', cols.map(c => c[1]).join() === '20,10,1,1,20,10', cols);
 chk('grava tudo antes de soltar a trava', google.cont.flush >= 400, google.cont.flush);
 
+// ---------- a gravação falha no meio: o bip não se perde, não entra duas vezes, e as abas continuam contando a mesma história ----------
+// Cada falha: [nome, o pedido ao Google que falha, 1 se o que já tinha sido mandado para a planilha se perde junto]
+const FALHAS = [
+  ['ao escrever o evento', p => p[1] === 'acrescentar' && p[2] === 'Eventos', 0],
+  ['ao terminar, e nada ficou na planilha', p => p[1] === 'flush', 1],
+];
+/** O próximo pedido que combina com "qual" falha, uma vez só. */
+function falhar(google, qual, perde) {
+  const ja = google.executarJa, antes = [...google.abas.values()].map(a => [a, new Map(a.v)]);
+  google.executarJa = (p, q) => {
+    if (!qual(p)) return ja(p, q);
+    google.executarJa = ja; if (perde) for (const [a, v] of antes) a.v = v;
+    throw new Error('Falha do serviço: Planilhas');
+  };
+}
+const contas = g => ({
+  eventos: g.valores('Eventos').slice(1).map(l => l[0] + ' ' + l[3]).join(), gaiolas: g.valores('Gaiolas').slice(1).map(l => l[0] + ' ' + l[1]).join(),
+});
+for (const [nome, qual, perde] of FALHAS) for (const meio of [false, true]) {
+  ({google, ctx, api} = novo()); const quando = `a gravação falha ${nome}${meio ? ', e outro aparelho bipa antes do reenvio' : ''}`;
+  api('stage', Object.assign({raw: 'VC5', zona: RUA3B, uid: 'f1'}, D)); falhar(google, qual, perde);
+  const b2 = Object.assign({raw: 'VE6', zona: RUA4B, uid: 'f2'}, D), erro = api('stage', b2);
+  chk(`${quando}: o aparelho fica sabendo`, erro.status === 'erro' && api('estado').cages.length === 1, erro);
+  if (meio) api('stage', {raw: 'VK7', zona: RUA7B, uid: 'f3', dev: 'C2', nome: 'Coletor 2'});
+  const de = api('stage', b2), c = contas(google), certo = meio ? ['1 VC5,2 VK7,3 VE6', '1 VC5,2 VK7,3 VE6'] : ['1 VC5,2 VE6', '1 VC5,2 VE6'];
+  chk(`${quando}: o reenvio grava uma vez em cada aba`, de.status === 'ok' && !de.repetido && c.eventos === certo[0] && c.gaiolas === certo[1], [de, c]);
+  google.cache.clear(); chk(`${quando}: e continua lá quando o cache some`, api('estado').cages.length === (meio ? 3 : 2), null);
+}
+({google, ctx, api} = novo());
+api('stage', Object.assign({raw: 'VC5', zona: RUA3B, uid: 'n1'}, D)); falhar(google, p => p[1] === 'flush', 1);
+chk('novo dia que não foi gravado não aparece como feito', api('novoDia', {origem: 'painel'}).status === 'erro' && api('estado').cages.length === 1, api('estado').cages);
+chk('e de novo, começa o dia', api('novoDia', {origem: 'painel'}).status === 'ok' && api('estado').cages.length === 0 && contas(google).gaiolas === '', contas(google));
+
 // ---------- planilha de antes do QR da gaiola: ganha as colunas novas no fim, sem tirar nada do lugar ----------
 ({google, ctx, api} = novo());
 api('stage', Object.assign({raw: 'VC5', zona: RUA3B, uid: 'v1'}, D));
