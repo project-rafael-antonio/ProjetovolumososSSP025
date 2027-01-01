@@ -290,6 +290,16 @@ git config user.email '370635166+project-rafael-antonio@users.noreply.github.com
 9. O repositório é público: nenhuma chave, senha ou dado de pessoa. Nenhum logotipo ou marca. Nenhum nome de pessoa no 4D.
 10. Pull request só se o dono pedir.
 
+### Registro e continuidade (definido pelo dono em 01/01/2027)
+
+O que importa para continuar o projeto fica no repositório e nas Issues, nunca só numa conversa.
+
+1. **Começo da sessão:** ler esta parte, as Issues abertas do assunto, o `ESTADO` da frente e `git status`. O que já foi investigado não se repete sem motivo.
+2. **Issues:** uma por problema ou entrega, com o que acontece, o que se esperava, como repetir, a causa, o plano e como saber que ficou pronto. Antes de abrir, procurar uma parecida. Separar o que foi provado do que é suposição.
+3. **Achar o código:** começar pelo mapa de dependências (Graphify) e por `ONDE-MEXER.md`, e abrir só os trechos do assunto. O mapa pode estar atrasado: o que vale é o arquivo e o teste.
+4. **Mudança:** a menor que resolve, no padrão do projeto, sem mexer no que não é da tarefa.
+5. **Fim:** pôr na Issue os arquivos, as decisões, os testes rodados com o resultado e o que falta. `Fixes #número` só quando resolve de verdade; com pendência, a Issue fica aberta. Teste que não rodou é dito como não rodado.
+
 ## 10. Falar com a outra frente
 
 As duas falam pelo Git. No começo de cada sessão e a cada entrega, cada uma lê o estado da outra **no ramo dela**:
