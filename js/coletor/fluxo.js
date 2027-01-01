@@ -290,7 +290,7 @@ function viewOk() {
   const sombra = sombraNova(x, r), indo = sombra && !fila && FILA.indexOf(x) >= 0;      // indo: a sombra só aparece como pronta depois que a planilha grava
   const rot = c ? rotulo(c.r) : x.rot, p = r && r.resumo, vagas = c && a === 'saida' ? vagasDe(c.r) : '', dica = a === 'chegada' && !fila ? aprendeu() : '';
   const dest = a === 'stage' ? '→ ' + (c ? ondeEsta(c) : zonaDe(x.body.zona).label) : a === 'chegada' ? `Na vaga ${x.body.vaga} · expedida` : vagas ? `→ V${vagas.slice(1)}` : r ? '' : 'A caminho da vaga';
-  const det = fila ? motivoDaFila() : indo ? 'salvando…' : !r ? '' : a === 'chegada' ? `${p.chegou} de ${p.total} ${p.chegou === 1 ? 'chegou' : 'chegaram'} · ${oQueFalta(r)}` : a === 'saida' ? '' : r.detalhe;   // na Saída, o que falta fica no pé do cartão
+  const det = fila ? motivoDaFila(x) : indo ? 'salvando…' : !r ? '' : a === 'chegada' ? `${p.chegou} de ${p.total} ${p.chegou === 1 ? 'chegou' : 'chegaram'} · ${oQueFalta(r)}` : a === 'saida' ? '' : r.detalhe;   // na Saída, o que falta fica no pé do cartão
   return `<div class="res${verde ? ' verde' : ''}" data-p="res"><div class="ic${fila || indo ? ' q' : a === 'saida' ? ' out' : ''}" data-p="ic">${fila || indo ? ICON.wait : a === 'saida' ? ICON.out : ICON.ok}</div>
     <div class="rt">${quebra(rot)}${a === 'saida' && r ? ' <em>expedida!</em>' : ''}</div><div class="dest" data-p="dest">${esc(dest)}</div><div class="det" data-p="det">${esc(det)}</div>
     ${a === 'chegada' ? `<div class="dica" data-p="dica">${dica ? `As próximas ${esc(dica)} confirmam sozinhas: é só bipar.` : ''}</div>` : ''}

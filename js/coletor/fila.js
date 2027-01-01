@@ -4,17 +4,18 @@
 // item: {acao, body, g: qual gaiola é (chaveDe, em js/previsao.js), cid: o número dela, quando quem a achou foi o QR original, rs e rot: a rota, t0: a hora do bip, hora: 0 se ela é do relógio do aparelho (a da planilha
 //        ainda não era conhecida), hid: a linha das últimas bipagens, cage: a gaiola prevista no stage, volta: a situação de antes da
 //        chegada, alvo e de: o bip a desfazer, sei: 1 se a lista do dia já conta com ele, foi: 1 se já pode ter chegado à planilha,
-//        troca: a linha da chegada que ele desfaz ("Outra vaga"), off: 1 se não foi na hora, falhou: 1 se já tentou e não foi, viu: 1 se o resultado apareceu, perg: a pergunta que espera a pessoa}
+//        troca: a linha da chegada que ele desfaz ("Outra vaga"), off: 1 se não foi na hora, falhou: 1 se já tentou e não foi, viu: 1 se o resultado apareceu, perg: a pergunta que espera a pessoa,
+//        dep: a planilha deu erro neste bip, e ele só tenta de novo depois desta hora (performance.now)}
 'use strict';
 let FILA = ls.get('vol-fila', []).map(x => {              // o que ficou de antes; o que falta num item antigo é completado
   const b = x.body || {}, q = gaiolaDe(b.gaiola);
-  return Object.assign({g: q ? q.codigo : '', rot: q ? q.codigo : '', t0: b.t0 || 0, hora: 1, off: 1, falhou: 1}, x);
+  return Object.assign({g: q ? q.codigo : '', rot: q ? q.codigo : '', t0: b.t0 || 0, hora: 1, off: 1, falhou: 1}, x, {dep: 0});
 });
 let enviando = null, MEU = {seq: 0, t: 0};               // MEU: o último bip daqui que a planilha gravou
 const guardados = () => (FILA.some(x => x.off) ? FILA.length : 0);
 const guardarFila = () => ls.set('vol-fila', FILA);
 function tirarDaFila(x) { const i = FILA.indexOf(x); if (i >= 0) FILA.splice(i, 1); guardarFila(); }
-function porNaFila(x) { x.off = online === false ? 1 : 0; x.falhou = 0; x.hora = HORA; FILA.push(x); guardarFila(); setNet(online); listasLogo(); filaEnviar(); }
+function porNaFila(x) { x.off = online === false || FILA.some(i => i.dep && daMesma(i, x)) ? 1 : 0; x.falhou = 0; x.hora = HORA; FILA.push(x); guardarFila(); setNet(online); listasLogo(); filaEnviar(); }
 let listaT = 0;
 /** As listas mudam logo depois do resultado do bip: num dia cheio, desenhar as listas antes atrasaria a tela dele. */
 function listasLogo() { if (!listaT) listaT = setTimeout(() => { listaT = 0; drawLista(); drawFaltam(); }, 60); }
@@ -75,9 +76,20 @@ function trocarChave(x, c) {
 
 // ---------- envio: um por vez, nunca duas vezes ao mesmo tempo ----------
 // Um bip que espera a resposta da pessoa não segura os outros, e um Desfazer só vai depois de a planilha gravar o bip que ele desfaz.
+// O bip em que a planilha deu erro espera a vez de tentar de novo sem segurar os outros, só os da mesma gaiola ou rota, que dependem dele.
+const daMesma = (a, b) => a.g === b.g || a.rot === b.rot;
+function proximo() {
+  const agora = performance.now(), esperam = [];
+  for (const i of FILA) {
+    if (i.perg || (i.alvo && FILA.some(j => j.hid === i.alvo))) continue;
+    if (i.dep > agora || esperam.some(j => daMesma(i, j))) esperam.push(i);
+    else return i;
+  }
+  return null;
+}
 async function filaEnviar() {
   if (enviando || parado) return;
-  const x = FILA.find(i => !i.perg && !(i.alvo && FILA.some(j => j.hid === i.alvo)));
+  const x = proximo();
   if (!x) return;
   enviando = x;
   let r = null;
@@ -85,7 +97,7 @@ async function filaEnviar() {
     if (!HORA) await atualizar();                         // o coletor abriu sem rede: primeiro a hora e o dia da planilha
     if (!HORA) throw ultimaFalha;
     if (FILA.indexOf(x) >= 0) r = await mandar(x);
-  } catch (_) { enviando = null; return naoFoi(x); }
+  } catch (e) { enviando = null; return HORA && e && e.tipo === 'servidor' ? deuErro(x) : naoFoi(x); }
   enviando = null;
   if (r && FILA.indexOf(x) >= 0) respondeu(x, r);         // fora da fila: o dia recomeçou no meio do caminho
   setNet(online); filaEnviar();
@@ -109,8 +121,18 @@ function naoFoi(x) {
   else if (M.view === 'ok' && FILA.indexOf(M.res.x) >= 0) refazerOk(TTL.fila);
   if (!x.n) { x.n = 1; setTimeout(filaEnviar, 900); }     // a primeira tentativa de novo é logo; depois, a cada 5 s
 }
-function motivoDaFila() {
-  const e = ultimaFalha, t = e && e.tipo;
+/** A rede está boa, mas a planilha deu erro neste bip: ele fica guardado e tenta de novo, e a fila anda com os outros. */
+function deuErro(x) {
+  if (saindo) return;
+  for (const i of FILA) if (i === x || daMesma(i, x)) i.off = 1;
+  x.falhou = 1; x.dep = performance.now() + (x.n ? 4500 : 800); x.n = 1;
+  guardarFila(); setNet(online); drawHist();
+  if (M.esp && M.esp.off && FILA.indexOf(M.esp) >= 0) mostrarOk(M.esp, null);
+  else if (M.view === 'ok' && M.res.x.off && FILA.indexOf(M.res.x) >= 0) refazerOk(TTL.fila);
+  setTimeout(filaEnviar, 900);                            // um respiro: se o erro for geral, a fila não fica batendo na planilha
+}
+function motivoDaFila(x) {
+  const e = ultimaFalha, t = e ? e.tipo : FILA.some(i => i.dep && daMesma(i, x)) ? 'servidor' : '';
   return t === 'limite' ? 'Já tem 10 aparelhos conectados: guardado no coletor, entra sozinho quando um aparelho sair.'
     : t === 'desligado' ? 'Desconectado pelo painel: guardado no coletor, envia quando conectar de novo.'
     : t === 'servidor' || t === 'fora' ? 'A planilha deu erro: guardado no coletor, tenta de novo sozinho.'

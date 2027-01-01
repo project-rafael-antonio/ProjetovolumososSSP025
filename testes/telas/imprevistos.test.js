@@ -2,7 +2,7 @@
 //  - toques:  toque duplo, toque rápido numa pergunta, bip com uma janela aberta, resultado com a página rolada;
 //  - camera:  Desfazer com a gaiola ainda na frente da câmera;
 //  - semrede: saída e chegada da mesma gaiola sem rede, "Outra vaga" sem rede, bipar de novo depois do "Não" e de uma recusa;
-//  - erro:    a planilha responde com erro, e a tela diz o que é;
+//  - erro:    a planilha responde com erro a um bip só: os outros seguem, na ordem de cada gaiola, e a tela diz o que é;
 //  - recarga: a página recarregada com a pergunta aberta e no meio da conferência;
 //  - dia:     novo dia com o relógio do aparelho errado, com bips na fila, com janelas abertas e com o painel ainda gravando;
 //  - painel:  a lista e o menu ficam no mesmo ponto quando chega um bip, e o clique vale mesmo com um bip no meio dele;
@@ -107,10 +107,20 @@ const PARTES = {
   },
 
   // ===================== a planilha dá erro =====================
-  async erro({s, abrir, COLETOR}) {
-    const g = s.estado.google, ja = g.executarJa; let ruim = () => false;
+  async erro({s, vezes, daGaiola, gaiolas, abrir, COLETOR}) {
+    const g = s.estado.google, ja = g.executarJa; let ruim = p => p[1] === 'acrescentar' && p[2] === 'Eventos' && p[3][3] === 'VP2';      // só os bips da VP2 falham
     g.executarJa = (p, q) => { if (ruim(p)) throw new Error('Falha do serviço: Planilhas'); return ja(p, q); };
     const co = await abrir('coletor', 'coletor', COLETOR); await conectado(co);
+    await stage(co, 2, 'VP2', RUA3B);
+    chk('a planilha deu erro: a tela não culpa a internet', await esperar(co, () => M.view === 'ok' && /planilha deu erro/.test(document.querySelector('#body .det').textContent)) && (await tela(co)).net === '1 na fila', await tela(co));
+    await stage(co, 1, 'VP1', RUA4B); await stage(co, 3, 'VK3', RUA5B);
+    chk('um bip com erro não segura os das outras gaiolas', await esperar(co, () => FILA.length === 1, null, 12000) && vezes(1) === 1 && vezes(3) === 1 && vezes(2) === 0, [resumo(gaiolas()), await tela(co)]);
+    await co.click('[data-mode=saida]'); await bipe(co, QRG(2)); await bipe(co, EXPED); await bipe(co, QRG(3)); await bipe(co, EXPED);
+    chk('a saída da mesma gaiola espera o stage dela, e a da outra vai', await esperar(co, () => FILA.length === 2, null, 12000) && await esperar(co, () => EST.cages.some(c => c.r[0] === 'VK3' && c.st === 'cam')) && daGaiola(3).st === 'cam' && vezes(2) === 0
+      && await co.evaluate(() => FILA.map(x => x.acao + x.off).join()) === 'stage1,saida1', [resumo(gaiolas()), await tela(co)]);
+    await pausa(6000); chk('o erro continua: os dois esperam, sem recusa e sem pergunta', await co.evaluate(() => FILA.length) === 2 && !(await tela(co)).tarde, await tela(co));
+    ruim = () => false;
+    chk('o erro passou: entram na ordem, uma vez cada', await filaVazia(co) && vezes(2) === 1 && daGaiola(2).st === 'cam' && g.valores('Eventos').slice(1).filter(l => l[3] === 'VP2').map(l => l[2]).join() === 'Stage,Saída para a vaga', resumo(gaiolas()));
     await conectado(co); ruim = p => p[0] === 'cache' && p[1] === 'getAll';
     chk('a planilha com erro e nada na fila: o selo diz o que é', await esperar(co, () => document.querySelector('#netT').textContent === 'erro na planilha'), await tela(co));
     await co.click('#net'); chk('e o toque nele também', !/internet/i.test((await tela(co)).toast) && /Falha do serviço/.test((await tela(co)).toast), await tela(co));
