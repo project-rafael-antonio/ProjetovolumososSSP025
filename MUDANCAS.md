@@ -4,12 +4,13 @@ O registro oficial do Projeto Volumoso, a partir da versão final. Cada mudança
 
 ## 01/01/2027 · A planilha com erro não perde nem prende bip
 
-Script **3.15**, em `servidor/Codigo.gs`. Cole na planilha para valer a parte da gravação.
+Script **3.16**, em `servidor/Codigo.gs`. Cole na planilha para valer a parte da gravação.
 
 | Mudança | Por quê | O que muda no uso |
 |---|---|---|
 | O sistema só dá o bip como gravado depois que a planilha termina | Se o Google falhasse no fim da gravação, o bip aparecia como feito e podia sumir da planilha | O coletor tenta de novo até gravar |
 | O bip que falhou no meio não deixa linha repetida na aba **Eventos** | O reenvio escrevia outra linha com o mesmo número | Uma linha por bip |
+| **Começar novo dia** que falhou no meio não repete linhas nas abas de arquivo | A nova tentativa copiava de novo o que já tinha sido guardado | Cada linha uma vez, com a situação mais nova |
 | Um bip com erro não segura os outros | A fila inteira parava no primeiro | Os outros seguem. Só espera o que é da mesma gaiola ou rota |
 | A tela diz quando o erro é da planilha | Aparecia "Sem conexão", e a pessoa ia mexer na internet à toa | "A planilha deu erro: guardado no coletor, tenta de novo sozinho." |
 

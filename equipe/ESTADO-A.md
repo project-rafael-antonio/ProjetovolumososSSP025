@@ -12,9 +12,9 @@ Por ordem do dono, a Frente B continuou daqui e responde pelo projeto inteiro. *
 - **Fila, em `js/coletor/fila.js`:** o bip com erro da planilha espera (`dep`) e só segura os da mesma gaiola ou rota. Quem escolhe o próximo é `proximo()`. Sem rede, nada mudou: a fila inteira espera.
 - **Aviso:** `erroDaPlanilha()`, em `js/coletor/rede.js`, separa erro da planilha de falta de internet.
 - **Testes:** `dados.test.js` (a gravação falha em cinco pontos, com e sem outro aparelho no meio) e `telas/imprevistos.test.js erro`. Os dois falhavam antes.
-- **Falta:** o dono colar o `Codigo.gs` 3.15 na planilha; rodar os testes do 3D num computador com placa de vídeo (sem ela, 14 das 18 baterias falham, com e sem esta mudança); conferir no Google de verdade, porque aqui a falha é simulada.
+- **Falta:** o dono colar o `Codigo.gs` 3.16 na planilha; rodar os testes do 3D num computador com placa de vídeo (sem ela, 14 das 18 baterias falham, com e sem esta mudança); conferir no Google de verdade, porque aqui a falha é simulada.
 - **Testes que já falhavam antes:** `gaiolas.test.js`, em dois PDF de `qr/`; `telas/telas.test.js` para na parte "aparelhos", num computador lento.
-- **Risco que continua:** se "Começar novo dia" falhar no meio do arquivamento, a nova tentativa pode repetir linhas nas abas de arquivo.
+- **Novo dia, no script 3.16:** `arquivar()` procura no fim do arquivo o que uma tentativa anterior já copiou, pelo número e pela hora, e atualiza a linha no lugar. O teste faz o novo dia falhar em sete pontos, com e sem bip no meio; seis dos quatorze casos repetiam linhas antes. Limite: procura nas últimas 5000 linhas (`CONFERE_ARQ`).
 
 ## 30/12/2026: a saída de coletor sem animação, e a rota digitada (pedidos do dono)
 
