@@ -6,6 +6,16 @@
 
 Por ordem do dono, a Frente B continuou daqui e responde pelo projeto inteiro. **Tudo o que estava nesta lista foi feito em 24/12 à noite:** a luz e a sombra, os engasgos da entrada e a saída da vista "Por dentro"; a junção com o `main`; os dois acertos de "Preciso do B"; a conferência inteira; e o 4D como mapa padrão. O estado de agora está em `ESTADO-B.md`: é por lá que se continua.
 
+## 01/01/2027: a planilha com erro não perde nem prende bip (pedido do dono)
+
+- **Gravação, no script 3.15:** `concluir()` manda a planilha gravar e só depois põe o estado no cache. Antes, uma falha no fim deixava o bip como feito no cache e fora da planilha. `persistir()` reaproveita a linha de Eventos de um bip que falhou no meio. O `novoDia()` usa o mesmo caminho.
+- **Fila, em `js/coletor/fila.js`:** o bip com erro da planilha espera (`dep`) e só segura os da mesma gaiola ou rota. Quem escolhe o próximo é `proximo()`. Sem rede, nada mudou: a fila inteira espera.
+- **Aviso:** `erroDaPlanilha()`, em `js/coletor/rede.js`, separa erro da planilha de falta de internet.
+- **Testes:** `dados.test.js` (a gravação falha em cinco pontos, com e sem outro aparelho no meio) e `telas/imprevistos.test.js erro`. Os dois falhavam antes.
+- **Falta:** o dono colar o `Codigo.gs` 3.15 na planilha; rodar os testes do 3D num computador com placa de vídeo (sem ela, 14 das 18 baterias falham, com e sem esta mudança); conferir no Google de verdade, porque aqui a falha é simulada.
+- **Testes que já falhavam antes:** `gaiolas.test.js`, em dois PDF de `qr/`; `telas/telas.test.js` para na parte "aparelhos", num computador lento.
+- **Risco que continua:** se "Começar novo dia" falhar no meio do arquivamento, a nova tentativa pode repetir linhas nas abas de arquivo.
+
 ## 30/12/2026: a saída de coletor sem animação, e a rota digitada (pedidos do dono)
 
 - **`sair(c, anda)`, em `galpao/js/dia.js`:** só `darSaida()`, a saída dada neste painel, chama o diretor. A de coletor ou celular tira a gaiola do lugar no instante em que a planilha responde. Conferido com quatro coletores juntos, dois de cada lado, com a rua aberta.
